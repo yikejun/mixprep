@@ -49,6 +49,7 @@ if [[ "$BUNDLE_RUNTIME" == "1" ]]; then
     --paths "$ROOT/src/mixprep/ptsl_gen" \
     --hidden-import PTSL_pb2 \
     --hidden-import PTSL_pb2_grpc \
+    --add-data "$ROOT/src/mixprep/audioclass_labels.json:mixprep" \
     "$ROOT/scripts/mixprep_cli_entry.py"
 
   cp -R "$PYINSTALLER_DIST/mixprep-cli" "$RUNTIME/bin/mixprep-cli.bundle"
