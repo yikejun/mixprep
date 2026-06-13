@@ -45,9 +45,18 @@ The release DMG is intended to be self-contained and includes the Python runtime
 1. Download `MixPrep-*-macOS-arm64.dmg` from GitHub Releases.
 2. Open the DMG.
 3. Drag `MixPrep.app` into `Applications`.
-4. Open MixPrep and complete the permission guide.
+4. First launch: Control-click or right-click `MixPrep.app`, choose `Open`, then confirm `Open` in the macOS warning dialog.
+5. Complete the permission guide inside MixPrep.
 
 Current release packages are unsigned alpha builds. macOS may show a security warning. Code signing and notarization are planned future work.
+
+If macOS still blocks the app after the right-click `Open` step, remove the download quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/MixPrep.app
+```
+
+Only run this command for a copy of MixPrep downloaded from a source you trust, such as the official GitHub Release.
 
 ## Development Setup
 

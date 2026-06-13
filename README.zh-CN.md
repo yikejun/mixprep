@@ -45,9 +45,18 @@ Release DMG 目标是完全自包含，会带上 MixPrep 需要的 Python runtim
 1. 从 GitHub Releases 下载 `MixPrep-*-macOS-arm64.dmg`。
 2. 打开 DMG。
 3. 把 `MixPrep.app` 拖到 `Applications`。
-4. 打开 MixPrep，按授权向导完成权限设置。
+4. 第一次启动时，按住 Control 点按或右键点击 `MixPrep.app`，选择 `打开`，然后在 macOS 弹窗里再次确认 `打开`。
+5. 打开 MixPrep 后，按授权向导完成权限设置。
 
 当前 release 包是未签名 alpha 版本。macOS 可能会显示安全提示。代码签名和公证是后续计划。
+
+如果右键 `打开` 后 macOS 仍然阻止启动，可以移除下载隔离标记：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/MixPrep.app
+```
+
+只建议对你信任来源的 MixPrep 使用这条命令，例如官方 GitHub Release 下载的版本。
 
 ## 开发环境
 

@@ -18,7 +18,7 @@ Initial alpha release.
 Known limits:
 
 - macOS only.
-- Unsigned and not notarized yet, so Gatekeeper may show a security warning.
+- Unsigned and not notarized yet, so Gatekeeper may show a security warning. Users should launch with right-click `Open`, or remove the quarantine flag if macOS still blocks the app.
 - The bundled Pop, Classical, and Atmos templates are the author's personal templates and do not guarantee perfect generality.
 - This is a vibe-coded alpha prototype and still needs community review, testing, and optimization.
 
@@ -36,6 +36,6 @@ Known limits:
 已知限制：
 
 - 目前仅支持 macOS。
-- 当前安装包尚未签名和公证，macOS 可能会弹出安全提示。
+- 当前安装包尚未签名和公证，macOS 可能会弹出安全提示。用户需要通过右键 `打开` 启动；如果仍被阻止，可以移除下载隔离标记。
 - 内置的 Pop、Classical、Atmos 模板是作者个人自用模板，不保证极致通用性。
 - 这是 vibe coding 产物的 alpha 原型，仍需要社区一起测试、审查和优化。
