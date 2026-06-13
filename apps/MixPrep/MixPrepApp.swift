@@ -87,6 +87,9 @@ struct MixPrepView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                if runner.preset == .custom {
+                    CustomTemplateWarningBanner()
+                }
             }
 
             Panel(title: "素材") {
@@ -537,6 +540,24 @@ struct WarningBanner: View {
         .background(Theme.amber.opacity(0.13))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.amber.opacity(0.35), lineWidth: 1))
+    }
+}
+
+struct CustomTemplateWarningBanner: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "folder.badge.questionmark")
+                .foregroundStyle(Theme.amber)
+                .frame(width: 18)
+            Text("自定义模板请避免空文件夹或空 Routing Folder。每个普通文件夹 / Routing Folder 里至少放一条音频轨，否则 MixPrep 可能无法完整理解文件夹和路由逻辑。")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .background(Theme.amber.opacity(0.11))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.amber.opacity(0.28), lineWidth: 1))
     }
 }
 

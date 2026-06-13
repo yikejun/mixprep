@@ -16,6 +16,8 @@ The three bundled templates, `pop`, `classical`, and `atmos`, are the author's p
 
 Because the available test templates and test stems are limited, MixPrep cannot guarantee perfect generality or perfect routing correctness across every studio workflow. Always review the generated Plan before importing, and always test on copied Pro Tools sessions.
 
+For custom templates, avoid empty basic folders or empty routing folders. Each folder or routing folder should contain at least one audio track so MixPrep can read the folder structure and routing intent reliably.
+
 ## Current Status
 
 - Built-in template modes: `pop`, `classical`, and `atmos`.

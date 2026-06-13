@@ -16,6 +16,8 @@ MixPrep 目前 **只支持 macOS**。暂不支持 Windows。
 
 由于目前测试模板和测试素材都有限，MixPrep 不能保证对所有人的模板、所有录音棚的路由逻辑都具备极致的通用性和正确性。导入前一定要检查生成的 Plan，并且建议永远在 Pro Tools 工程副本上测试。
 
+使用自定义模板时，请避免空的普通文件夹或空的 Routing Folder。每个普通文件夹 / Routing Folder 里面最好至少保留一条音频轨，这样 MixPrep 才能更可靠地读取文件夹结构和路由意图。
+
 ## 当前状态
 
 - 内置模板模式：`pop`、`classical`、`atmos`。
