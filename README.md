@@ -27,6 +27,8 @@ Because the available test templates and test stems are limited, MixPrep cannot 
 
 This is not production-safe yet. Always test on copies of Pro Tools sessions.
 
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
 ## Requirements
 
 - macOS
@@ -140,4 +142,3 @@ MixPrep is not affiliated with, endorsed by, or sponsored by Avid. Pro Tools is 
 ## License
 
 MixPrep is licensed under the GNU Affero General Public License v3.0 or later. See [LICENSE](LICENSE).
-

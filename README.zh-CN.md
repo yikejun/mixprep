@@ -27,6 +27,8 @@ MixPrep 目前 **只支持 macOS**。暂不支持 Windows。
 
 这个项目还不是生产级稳定软件。请务必在工程副本上测试。
 
+版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 使用要求
 
 - macOS
@@ -140,4 +142,3 @@ MixPrep 与 Avid 没有关联，也未获得 Avid 背书或赞助。Pro Tools �
 ## 许可证
 
 MixPrep 使用 GNU Affero General Public License v3.0 or later。详见 [LICENSE](LICENSE)。
-
