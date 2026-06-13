@@ -1,0 +1,98 @@
+schema_version: 1
+key: pop
+name: Pop Stereo Mix
+template:
+  path: templates/pop.ptx
+track_templates:
+  drums:
+    destination_track: Drum
+    expected_format: TFormat_Stereo
+    tracks: [OH, KK_IN, KK_OUT, KK_Bus, SN_TOP, SN_BOTTOM, SN_Bus, T1, T2, T3, HH, Ride, Crush, Room, SN_Tail, Drum_Room]
+  instruments:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [Drum, Bass 1, Piano 1, Orch, AGTA 1, AGTA_Solo, RythGTA_Bus, EGTA_Solo, PAD, FX, R&H, Other]
+  synth_pad:
+    destination_track: PAD
+    expected_format: TFormat_Stereo
+    tracks: [PAD]
+  synth_keys:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [Piano 1, PAD]
+  synth_bass:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [Bass 1]
+  synth_fx:
+    destination_track: FX
+    expected_format: TFormat_Stereo
+    tracks: [FX, R&H, Effect_Space, Effect_Hall]
+  rhythm_guitar:
+    destination_track: RythGTA_Bus
+    expected_format: TFormat_Stereo
+    tracks: [EGTA_RythL, EGTA_RythR, RythGTA_Bus]
+  lead_guitar:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [AGTA_Solo, EGTA_Solo]
+  electric_guitar:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [RythGTA_Bus, EGTA_Solo]
+  acoustic_guitar:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [AGTA 1, AGTA_Solo]
+  strings:
+    destination_track: Strings
+    expected_format: TFormat_Stereo
+    tracks: [First, Double, Trible, Main 1, Amb 1, V1 1, V2 1, VA 1, VC 1, DB 1, Main 2, Amb 2, V1 2, V2 2, VA 2, VC 2, DB 2, Main 3, Amb 3, V1 3, V2 3, VA 3, VC 3, DB 3]
+  chinese_folk:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [Chinese_Folk]
+  world_folk:
+    destination_track: INS
+    expected_format: TFormat_Stereo
+    tracks: [World_Folk]
+  vocals:
+    destination_track: VOC
+    expected_format: TFormat_Stereo
+    tracks: [BV, BV 1, BV 2, BV 3, BV 4, LV, LV_Verse, LV_Chorus, Vocal_Hall, Vocal_Plate, Vocal_Room, Vocal_TapeDelay, Vocal_Pingpang]
+  lead_vocal:
+    destination_track: Lead Vocal
+    expected_format: TFormat_Stereo
+    tracks: [LV, LV_Verse, LV_Chorus]
+  backing_vocal:
+    destination_track: Backing Vocal
+    expected_format: TFormat_Stereo
+    tracks: [BV, BV 1, BV 2, BV 3, BV 4]
+  other:
+    destination_track: Other
+    expected_format: TFormat_Stereo
+    tracks: [Other]
+known_routing:
+  signal_paths:
+    "0x3000009d": {label: Main Output / monitor path, destination_track: Main Output, tracks: [Mastering, Master 1]}
+    "0x300000a0": {label: Drum bus input, destination_track: Drum, tracks: [OH, KK_Bus, SN_Bus, T1, T2, T3, HH, Ride, Crush, Room, SN_Tail, Drum_Room]}
+    "0x300000a1": {label: Strings bus input, destination_track: Strings, tracks: [First, Double, Trible, Strings_ER, Strings_Tail]}
+    "0x300000a2": {label: BV bus input, destination_track: BV, tracks: [BV 1, BV 2, BV 3, BV 4]}
+    "0x300000a6": {label: LV bus input, destination_track: LV, tracks: [LV_Verse, LV_Chorus]}
+    "0x300000aa": {label: INS stem input, destination_track: INS, tracks: [Drum, Bass 1, Piano 1, Orch, AGTA 1, AGTA_Solo, RythGTA_Bus, EGTA_Solo, PAD, FX, R&H, Other, BV, Piano_Room, Piano_Hall, AGTA_Plate, EGTA_Reverb, Effect_Space, Effect_Hall, EGTA_Delay]}
+    "0x300000ab": {label: VOC stem input, destination_track: VOC, tracks: [LV, Vocal_Hall, Vocal_Plate, Vocal_Room, Vocal_TapeDelay, Vocal_Pingpang]}
+    "0x300000ac": {label: SN_Bus input, destination_track: SN_Bus, tracks: [SN_TOP, SN_BOTTOM]}
+    "0x300000ad": {label: KK_Bus input, destination_track: KK_Bus, tracks: [KK_IN, KK_OUT]}
+    "0x300000ae": {label: RythGTA_Bus input, destination_track: RythGTA_Bus, tracks: [EGTA_RythL, EGTA_RythR]}
+    "0x300000b3": {label: First string-pass bus input, destination_track: First, tracks: [Main 1, Amb 1, V1 1, V2 1, VA 1, VC 1, DB 1]}
+    "0x300000b4": {label: Double string-pass bus input, destination_track: Double, tracks: [Main 2, Amb 2, V1 2, V2 2, VA 2, VC 2, DB 2]}
+    "0x300000b5": {label: Trible string-pass bus input, destination_track: Trible, tracks: [Main 3, Amb 3, V1 3, V2 3, VA 3, VC 3, DB 3]}
+    "0x300000b6": {label: Orch bus input, destination_track: Orch, tracks: [Strings, Brass, WW, Prec]}
+    "0x300000bb": {label: Mastering input, destination_track: Mastering, tracks: [INS, VOC]}
+classification_rules:
+  - role: lead_vocal
+    match: {names: [LV, LV_Verse, LV_Chorus]}
+  - role: backing_vocal
+    match: {names: [BV, BV 1, BV 2, BV 3, BV 4]}
+  - role: instrument_stem
+    match: {names: [INS]}

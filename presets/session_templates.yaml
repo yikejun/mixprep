@@ -1,0 +1,157 @@
+templates_dir: templates
+presets:
+  pop:
+    display_name: 流行立体声混音
+    template_file: pop.ptx
+    template_group: MixPrep
+    template_name: 流行立体声混音模板
+    open_mode: create_from_template
+    track_build_specs:
+      main_output: Main Out
+      folders:
+        - name: Mastering_Bus
+          format: TFormat_Stereo
+        - name: INS_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: Drum_Bus
+          format: TFormat_Stereo
+          output: INS_Bus
+        - name: Chinese_Folk
+          format: TFormat_Stereo
+          output: INS_Bus
+        - name: World_Folk
+          format: TFormat_Stereo
+          output: INS_Bus
+        - name: VOC_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: Lead_Voc
+          format: TFormat_Stereo
+          output: VOC_Bus
+        - name: Back_Voc
+          format: TFormat_Stereo
+          output: VOC_Bus
+        - name: Other_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+      targets:
+        drums:
+          folder: Drum
+          format: TFormat_Stereo
+          reference_track: OH
+        instruments:
+          folder: INS
+          format: TFormat_Stereo
+          reference_track: Drum
+        chinese_folk:
+          folder: INS
+          format: TFormat_Stereo
+          reference_track: Drum
+        world_folk:
+          folder: INS
+          format: TFormat_Stereo
+          reference_track: Drum
+        vocals:
+          folder: VOC
+          format: TFormat_Stereo
+          reference_track: LV
+        lead_vocal:
+          folder: LV
+          format: TFormat_Stereo
+          reference_track: LV_Verse
+        backing_vocal:
+          folder: BV
+          format: TFormat_Stereo
+          reference_track: BV 1
+        other:
+          folder: INS
+          format: TFormat_Stereo
+          reference_track: Other
+  classical:
+    display_name: 古典立体声混音
+    template_file: classical.ptx
+    template_group: MixPrep
+    template_name: 古典立体声混音模板
+    open_mode: create_from_template
+    track_build_specs:
+      main_output: Main Out
+      folders:
+        - name: Mastering_Bus
+          format: TFormat_Stereo
+        - name: Strings_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: WW_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: Brass_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: Prec_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+        - name: Piano_Bus
+          format: TFormat_Stereo
+          output: Mastering_Bus
+      targets:
+        strings:
+          folder: Strings
+          format: TFormat_Stereo
+          reference_track: ST_Frist
+        woodwinds:
+          folder: WW
+          format: TFormat_Stereo
+          reference_track: WW_Frist
+        brass:
+          folder: Brass
+          format: TFormat_Stereo
+          reference_track: BS_Frist
+        percussion:
+          folder: Mastering
+          format: TFormat_Stereo
+          reference_track: Prec
+        piano:
+          folder: Mastering
+          format: TFormat_Stereo
+          reference_track: Piano
+  atmos:
+    display_name: 杜比全景声混音
+    template_file: atmos.ptx
+    template_group: MixPrep
+    template_name: 杜比全景声混音模板
+    open_mode: create_from_template
+    track_build_specs:
+      main_output: Renderer Bed
+      folders:
+        - name: Drum_Bed
+          format: TFormat_7_1_2
+        - name: Orch_Bed
+          format: TFormat_7_1_2
+        - name: Piano_Bed
+          format: TFormat_7_1_2
+        - name: PAD_Bed
+          format: TFormat_7_1_2
+        - name: VOC_Bed
+          format: TFormat_7_1_2
+      targets:
+        drums_bed:
+          folder: Renderer Bed
+          format: TFormat_7_1_2
+          reference_track: Drum_Bed
+        orch_bed:
+          folder: Renderer Bed
+          format: TFormat_7_1_2
+          reference_track: Orch_Bed
+        piano_bed:
+          folder: Renderer Bed
+          format: TFormat_7_1_2
+          reference_track: Piano_Bed
+        pad_bed:
+          folder: Renderer Bed
+          format: TFormat_7_1_2
+          reference_track: PAD_Bed
+        vocals:
+          folder: LV
+          format: TFormat_7_1_2
+          reference_track: LV_Verse

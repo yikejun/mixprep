@@ -1,0 +1,46 @@
+schema_version: 1
+key: atmos
+name: Dolby Atmos Mix
+template:
+  path: templates/atmos.ptx
+track_templates:
+  drum_bed:
+    destination_track: Drum_Bed
+    expected_format: TFormat_7_1_2
+    tracks: [Drum_ST, OH, KK_IN, KK_OUT, KK_Bus, SN_TOP, SN_BOTTOM, SN_Bus, T1, T2, T3, HH, Ride, Crush, Room, SN_Tail, Drum_Room, Drum_AtmosRoom]
+  orchestra_bed:
+    destination_track: Orch_Bed
+    expected_format: TFormat_7_1_2
+    tracks: [Strings_Bed, First_Bed, Double_Bed, Trible_Bed, Brass_Bed, WW_Bed, Prec_Bed, Strings_ER, Strings_Tail, Strings_AtmosReverb]
+  piano_bed:
+    destination_track: Piano_Bed
+    expected_format: TFormat_7_1_2
+    tracks: [Piano 1, Piano_Room, Piano_Hall, Piano_AtmosReverb]
+  vocals:
+    destination_track: LV
+    expected_format: TFormat_Mono
+    tracks: [BV_Bed, BV 1, BV 2, BV 3, BV 4, LV, LV_Verse, LV_Chorus, Vocal_Hall, Vocal_Plate, Vocal_Room, LV_AtmosReverb, Vocal_TapeDelay, Vocal_Pingpang]
+known_routing:
+  signal_paths:
+    unassigned: {label: Unassigned, destination_track: null, tracks: [DB 1], note: Captured with an empty output_signalpath_id.}
+    "0x300001d1": {label: Drum_ST / stereo sub-bed path, destination_track: Drum_ST, tracks: [Drum_ST, OH, Room, BV_Bed], note: BV_Bed shares this measured ID in the capture.}
+    "0x300001d2": {label: Orch_Bed input, destination_track: Orch_Bed, tracks: [Strings_Bed, Brass_Bed, WW_Bed, Prec_Bed]}
+    "0x300001d3": {label: Piano_Bed input, destination_track: Piano_Bed, tracks: [Piano 1]}
+    "0x300001d4": {label: Drum stereo bus path, destination_track: Drum_ST, tracks: [KK_Bus, SN_Bus, T1, T2, T3, HH, Ride, Crush, SN_Tail, Drum_Room]}
+    "0x300001d9": {label: LV input, destination_track: LV, tracks: [LV_Verse, LV_Chorus]}
+    "0x300001dc": {label: SN_Bus input, destination_track: SN_Bus, tracks: [SN_TOP, SN_BOTTOM]}
+    "0x300001dd": {label: KK_Bus input, destination_track: KK_Bus, tracks: [KK_IN, KK_OUT]}
+    "0x300001de": {label: RythGTA_Bus input, destination_track: RythGTA_Bus, tracks: [EGTA_RythL, EGTA_RythR]}
+    "0x3000020a": {label: Main 7.1.2 bed path / renderer-facing route, destination_track: Renderer Bed, tracks: [Drum_Bed, Bass 1, Orch_Bed, Piano_Bed, AGTA 1, AGTA_Solo, RythGTA_Bus, EGTA_Solo, PAD_Bed, LV, Drum_AtmosRoom, Piano_Room, Piano_Hall, Piano_AtmosReverb, Strings_AtmosReverb, AGTA_Plate, EGTA_Reverb, Effect_Space, Effect_Hall, Vocal_Hall, Vocal_Plate, Vocal_Room, LV_AtmosReverb, EGTA_Delay, Vocal_TapeDelay, Vocal_Pingpang]}
+    "0x300002cf": {label: Strings_Bed input, destination_track: Strings_Bed, tracks: [First_Bed, Double_Bed, Trible_Bed, Strings_ER, Strings_Tail]}
+    "0x300002d0": {label: First_Bed input, destination_track: First_Bed, tracks: [Main 1, Amb 1, V1 1, V2 1, VA 1, VC 1]}
+    "0x300002d1": {label: Double_Bed input, destination_track: Double_Bed, tracks: [Main 2, Amb 2, V1 2, V2 2, VA 2, VC 2, DB 2]}
+    "0x300002d2": {label: Trible_Bed input, destination_track: Trible_Bed, tracks: [Main 3, Amb 3, V1 3, V2 3, VA 3, VC 3, DB 3]}
+    "0x300002d7": {label: BV_Bed input, destination_track: BV_Bed, tracks: [BV 1, BV 2, BV 3, BV 4]}
+classification_rules:
+  - role: atmos_bed
+    match: {suffixes: [_Bed], formats: [TFormat_7_1_2]}
+  - role: atmos_reverb
+    match: {names: [Drum_AtmosRoom, Piano_AtmosReverb, Strings_AtmosReverb, LV_AtmosReverb]}
+  - role: renderer_route
+    match: {signalpath_ids: ["0x3000020a"]}

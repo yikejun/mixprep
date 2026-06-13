@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mixprep"
+version = "0.1.0"
+description = "CLI and SDK helpers for preparing Pro Tools mix sessions."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+dependencies = [
+    "grpcio>=1.80.0",
+    "librosa>=0.10",
+    "panns-inference>=0.1.1",
+    "protobuf>=6.0",
+    "soundfile>=0.12",
+    "typer>=0.12",
+    "rich>=13.0",
+    "pyyaml>=6.0",
+    "pytest>=8.0",
+]
+
+[project.scripts]
+mixprep = "mixprep.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

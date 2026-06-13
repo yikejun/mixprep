@@ -1,0 +1,45 @@
+schema_version: 1
+key: classical
+name: Classical Stereo Mix
+template:
+  path: templates/classical.ptx
+track_templates:
+  strings:
+    destination_track: Strings
+    expected_format: TFormat_Stereo
+    tracks: [ST_Frist, ST_Main 1, V1 1, V2 1, VA 1, VC 1, DB 1, ST_Double, ST_Main 2, V1 2, V2 2, VA 2, VC 2, DB 2, ST_Trible, ST_Main 3, V1 3, V2 3, VA 3, VC 3, DB 3]
+  woodwinds:
+    destination_track: WW
+    expected_format: TFormat_Stereo
+    tracks: [WW_Frist, WW_Main 1, WW_Double, WW_Main 2, WW_Trible, WW_Main 3]
+  brass:
+    destination_track: Brass
+    expected_format: TFormat_Stereo
+    tracks: [BS_Frist, BS_Main 1, BS_Double, BS_Main 2, BS_Trible, BS_Main 3]
+  orchestral_master:
+    destination_track: Mastering
+    expected_format: TFormat_Stereo
+    tracks: [Strings, WW, Brass, Prec, Piano, Reverb_ER, Reverb_Tail]
+known_routing:
+  signal_paths:
+    "0x30000139": {label: Main Output / monitor path, destination_track: Main Output, tracks: [Mastering, Master 1]}
+    "0x3000013c": {label: Strings bus input, destination_track: Strings, tracks: [ST_Frist, ST_Double, ST_Trible]}
+    "0x3000013d": {label: ST_Frist bus input, destination_track: ST_Frist, tracks: [ST_Main 1, V1 1, V2 1, VA 1, VC 1, DB 1]}
+    "0x3000013e": {label: ST_Double-related input, destination_track: ST_Double, tracks: [ST_Main 2], note: Mono string pass-2 sections were captured on shared path 0x30000142.}
+    "0x3000013f": {label: ST_Trible-related input, destination_track: ST_Trible, tracks: [ST_Main 3], note: Mono string pass-3 sections were captured on shared path 0x30000143.}
+    "0x30000140": {label: WW bus input, destination_track: WW, tracks: [WW_Frist, WW_Double, WW_Trible]}
+    "0x30000141": {label: WW_Frist bus input, destination_track: WW_Frist, tracks: [WW_Main 1]}
+    "0x30000142": {label: Shared pass-2 subgroup path, destination_track: null, tracks: [V1 2, V2 2, VA 2, VC 2, DB 2, WW_Main 2], note: Captured as a shared or ambiguous path across strings and woodwinds.}
+    "0x30000143": {label: Shared pass-3 subgroup path, destination_track: null, tracks: [V1 3, V2 3, VA 3, VC 3, DB 3, WW_Main 3], note: Captured as a shared or ambiguous path across strings and woodwinds.}
+    "0x30000144": {label: Brass bus input, destination_track: Brass, tracks: [BS_Frist, BS_Double, BS_Trible]}
+    "0x30000145": {label: BS_Frist bus input, destination_track: BS_Frist, tracks: [BS_Main 1]}
+    "0x30000146": {label: BS_Double bus input, destination_track: BS_Double, tracks: [BS_Main 2]}
+    "0x30000147": {label: BS_Trible bus input, destination_track: BS_Trible, tracks: [BS_Main 3]}
+    "0x3000017d": {label: Mastering input, destination_track: Mastering, tracks: [Strings, WW, Brass, Prec, Piano, Reverb_ER, Reverb_Tail]}
+classification_rules:
+  - role: string_section
+    match: {prefixes: [V1, V2, VA, VC, DB, ST_]}
+  - role: woodwinds
+    match: {prefixes: [WW]}
+  - role: brass
+    match: {prefixes: [BS], names: [Brass]}

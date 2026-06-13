@@ -1,0 +1,88 @@
+schema_version: 1
+key: default
+name: Default MixPrep Preset
+track_colors:
+  drums: red
+  kick: dark red
+  snare: orange
+  percussion: yellow
+  bass: blue
+  guitar: green
+  rhythm_guitar: forest green
+  lead_guitar: lime
+  electric_guitar: emerald
+  acoustic_guitar: olive
+  keys: purple
+  piano: violet
+  synth: magenta
+  synth_pad: lavender
+  synth_keys: orchid
+  synth_bass: indigo
+  synth_fx: silver
+  strings: teal
+  brass: gold
+  woodwinds: cyan
+  vocals: pink
+  lead vocal: rose
+  background vocals: light pink
+  effects: gray
+  reverbs: light blue
+  delays: light green
+  print: white
+  reference: black
+classification_rules:
+  - role: drums
+    match:
+      names: [drum, drums, kick, snare, tom, overhead, room, hh, ride, crush]
+      prefixes: [kk, sn, t]
+  - role: bass
+    match:
+      names: [bass, db, double bass]
+  - role: piano
+    match:
+      names: [piano, keys]
+  - role: synth_pad
+    match:
+      names: [pad, synth pad, pads]
+  - role: synth_keys
+    match:
+      names: [synth, synth keys, synth lead, arp, arpeggio]
+  - role: synth_bass
+    match:
+      names: [synth bass, sub bass, sub]
+  - role: synth_fx
+    match:
+      names: [synth fx, riser, downlifter, impact, sweep]
+  - role: rhythm_guitar
+    match:
+      names: [rhythm guitar, rythgta, strum, strums]
+  - role: lead_guitar
+    match:
+      names: [lead guitar, guitar solo, solo guitar, agta solo, egta solo]
+  - role: electric_guitar
+    match:
+      names: [electric guitar, egta]
+  - role: acoustic_guitar
+    match:
+      names: [acoustic guitar, agta]
+  - role: guitars
+    match:
+      names: [guitar, gta]
+  - role: strings
+    match:
+      names: [strings, v1, v2, va, vc, db, violin, viola, cello]
+  - role: woodwinds
+    match:
+      names: [ww, woodwind, flute, oboe, clarinet, bassoon]
+  - role: brass
+    match:
+      names: [brass, bs, horn, trumpet, trombone, tuba]
+  - role: percussion
+    match:
+      names: [prec, perc, percussion]
+  - role: vocals
+    match:
+      names: [vocal, vocals, lv, bv, lead vocal, backing vocal]
+  - role: effects
+    match:
+      names: [reverb, delay, fx, room, hall, plate, tail, er, space]
