@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 from typing import Any, Protocol
 
 
@@ -346,6 +347,45 @@ def suggest_filename(path: str | Path, role: str) -> str:
     return f"{normalized_role}_{stem}{audio_path.suffix}"
 
 
+_NUMBA_CACHE_PATCHED = False
+
+
+def _import_librosa_and_numpy() -> tuple[Any, Any]:
+    _disable_numba_cache_for_frozen_app()
+    try:
+        import librosa
+        import numpy as np
+    except ImportError as exc:  # pragma: no cover - optional dependency in local dev.
+        raise AudioClassifierError(
+            "librosa and numpy are required for audio content classification. Install project dependencies first."
+        ) from exc
+    return librosa, np
+
+
+def _disable_numba_cache_for_frozen_app() -> None:
+    """Avoid numba source-locator failures when librosa is loaded from PyInstaller."""
+    global _NUMBA_CACHE_PATCHED
+    if _NUMBA_CACHE_PATCHED or not getattr(sys, "frozen", False):
+        return
+    try:
+        import numba
+    except ImportError:  # pragma: no cover - numba is a transitive librosa dependency.
+        return
+
+    def no_cache(decorator: Any) -> Any:
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            kwargs["cache"] = False
+            return decorator(*args, **kwargs)
+
+        return wrapper
+
+    numba.jit = no_cache(numba.jit)
+    numba.njit = no_cache(numba.njit)
+    numba.vectorize = no_cache(numba.vectorize)
+    numba.guvectorize = no_cache(numba.guvectorize)
+    _NUMBA_CACHE_PATCHED = True
+
+
 class _PannsInferenceBackend:
     def __init__(
         self,
@@ -377,13 +417,7 @@ class _PannsInferenceBackend:
         )
 
     def _load_audio(self, path: Path, sample_rate: int) -> Any:
-        try:
-            import librosa
-            import numpy as np
-        except ImportError as exc:
-            raise AudioClassifierError(
-                "librosa and numpy are required for audio content classification. Install project dependencies first."
-            ) from exc
+        librosa, np = _import_librosa_and_numpy()
         offset, duration = _analysis_window_for_path(
             path,
             mode=self.analysis_mode,
@@ -399,7 +433,8 @@ class _PannsInferenceBackend:
     def _model(self) -> Any:
         if self._audio_tagging is None:
             try:
-                from panns_inference import AudioTagging
+                with _panns_inference_home():
+                    from panns_inference import AudioTagging
             except ImportError as exc:
                 raise AudioClassifierError(
                     "panns-inference is required for audio content classification. Install project dependencies first."
@@ -425,7 +460,8 @@ class _PannsInferenceBackend:
     def _label_names(self) -> Sequence[str]:
         if self._labels is None:
             try:
-                from panns_inference import labels
+                with _panns_inference_home():
+                    from panns_inference import labels
             except ImportError as exc:
                 raise AudioClassifierError(
                     "panns-inference labels are unavailable. Install project dependencies first."
@@ -447,13 +483,7 @@ class _LibrosaFeatureAnalyzer:
         self.fast_scan_hop_seconds = float(fast_scan_hop_seconds)
 
     def analyze(self, path: Path, *, sample_rate: int) -> AudioFeatures | None:
-        try:
-            import librosa
-            import numpy as np
-        except ImportError as exc:
-            raise AudioClassifierError(
-                "librosa and numpy are required for feature-based audio classification."
-            ) from exc
+        librosa, np = _import_librosa_and_numpy()
 
         try:
             offset, duration = _analysis_window_for_path(
@@ -716,6 +746,18 @@ def _discover_panns_checkpoint() -> Path:
             return checkpoint_path
         raise AudioClassifierError(f"{PANNS_CHECKPOINT_ENV} does not point to a file: {checkpoint_path}")
 
+    for panns_data in _bundled_panns_checkpoint_dirs():
+        default_path = panns_data / "Cnn14_mAP=0.431.pth"
+        if default_path.is_file() and default_path.stat().st_size >= MIN_PANNS_CHECKPOINT_BYTES:
+            return default_path
+        candidates = sorted(
+            path
+            for path in panns_data.glob("Cnn14*.pth")
+            if path.is_file() and path.stat().st_size >= MIN_PANNS_CHECKPOINT_BYTES
+        )
+        if candidates:
+            return candidates[0]
+
     panns_data = Path.home() / "panns_data"
     default_path = panns_data / "Cnn14_mAP=0.431.pth"
     if default_path.is_file() and default_path.stat().st_size >= MIN_PANNS_CHECKPOINT_BYTES:
@@ -730,9 +772,55 @@ def _discover_panns_checkpoint() -> Path:
         return candidates[0]
 
     raise AudioClassifierError(
-        "PANNs checkpoint not found. Download Cnn14_mAP=0.431.pth to ~/panns_data "
-        f"or set {PANNS_CHECKPOINT_ENV}."
+        "PANNs checkpoint not found. Download Cnn14_mAP=0.431.pth to ~/panns_data, "
+        f"bundle it in MixPrepRuntime/models/panns, or set {PANNS_CHECKPOINT_ENV}."
     )
+
+
+def _bundled_panns_checkpoint_dirs() -> list[Path]:
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        executable = Path(sys.executable).resolve()
+        candidates.extend(parent / "models" / "panns" for parent in executable.parents)
+    candidates.append(Path.cwd() / "models" / "panns")
+    unique: list[Path] = []
+    seen: set[Path] = set()
+    for candidate in candidates:
+        if candidate not in seen:
+            unique.append(candidate)
+            seen.add(candidate)
+    return unique
+
+
+@contextmanager
+def _panns_inference_home() -> Any:
+    bundled_home = _bundled_panns_home()
+    if bundled_home is None:
+        yield
+        return
+
+    old_home = os.environ.get("HOME")
+    os.environ["HOME"] = str(bundled_home)
+    try:
+        yield
+    finally:
+        if old_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = old_home
+
+
+def _bundled_panns_home() -> Path | None:
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        executable = Path(sys.executable).resolve()
+        candidates.extend(parent for parent in executable.parents)
+    candidates.append(Path.cwd())
+    for candidate in candidates:
+        labels_path = candidate / "panns_data" / "class_labels_indices.csv"
+        if labels_path.is_file():
+            return candidate
+    return None
 
 
 def _panns_model_for_checkpoint(checkpoint_path: Path, *, classes_num: int) -> Any | None:

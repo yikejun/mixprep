@@ -56,6 +56,23 @@ if [[ "$BUNDLE_RUNTIME" == "1" ]]; then
   ln -sf "mixprep-cli.bundle/mixprep-cli" "$RUNTIME/bin/mixprep-cli"
   cp -R "$ROOT/presets" "$RUNTIME/presets"
   cp -R "$ROOT/templates" "$RUNTIME/templates"
+
+  PANNS_CHECKPOINT="${MIXPREP_PANNS_CHECKPOINT:-$HOME/panns_data/Cnn14_mAP=0.431.pth}"
+  if [[ ! -f "$PANNS_CHECKPOINT" ]]; then
+    echo "Missing PANNs checkpoint for self-contained build: $PANNS_CHECKPOINT" >&2
+    echo "Set MIXPREP_PANNS_CHECKPOINT or place Cnn14_mAP=0.431.pth in ~/panns_data." >&2
+    exit 1
+  fi
+  mkdir -p "$RUNTIME/models/panns"
+  cp "$PANNS_CHECKPOINT" "$RUNTIME/models/panns/$(basename "$PANNS_CHECKPOINT")"
+
+  PANNS_LABELS="$HOME/panns_data/class_labels_indices.csv"
+  if [[ ! -f "$PANNS_LABELS" ]]; then
+    echo "Missing PANNs labels CSV for self-contained build: $PANNS_LABELS" >&2
+    exit 1
+  fi
+  mkdir -p "$RUNTIME/panns_data"
+  cp "$PANNS_LABELS" "$RUNTIME/panns_data/class_labels_indices.csv"
 fi
 
 echo "$APP_DIR"
