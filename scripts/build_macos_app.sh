@@ -46,6 +46,9 @@ if [[ "$BUNDLE_RUNTIME" == "1" ]]; then
     --workpath "$PYINSTALLER_BUILD" \
     --specpath "$PYINSTALLER_SPEC" \
     --paths "$ROOT/src" \
+    --paths "$ROOT/src/mixprep/ptsl_gen" \
+    --hidden-import PTSL_pb2 \
+    --hidden-import PTSL_pb2_grpc \
     "$ROOT/scripts/mixprep_cli_entry.py"
 
   cp -R "$PYINSTALLER_DIST/mixprep-cli" "$RUNTIME/bin/mixprep-cli.bundle"
