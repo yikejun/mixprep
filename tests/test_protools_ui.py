@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -185,6 +186,27 @@ def test_capture_accessibility_dump_reports_accessibility_denial(monkeypatch) ->
 
     with pytest.raises(ProToolsUICaptureError, match="Accessibility denied"):
         capture_accessibility_dump()
+
+
+def test_import_session_data_pastes_full_template_path_in_open_panel(tmp_path: Path, monkeypatch) -> None:
+    template = tmp_path / "pop.ptx"
+    template.write_bytes(b"placeholder")
+    scripts: list[str] = []
+
+    def fake_run(args, **kwargs):
+        scripts.append("\n".join(args))
+        return SimpleNamespace(returncode=0, stdout="ok\n", stderr="")
+
+    monkeypatch.setattr("mixprep.protools_ui.subprocess.run", fake_run)
+
+    result = import_session_data_via_accessibility(template, timeout_seconds=2)
+
+    combined = "\n".join(scripts)
+    assert result["status"] == "imported"
+    assert f'set the clipboard to "{template}"' in combined
+    assert 'keystroke "v" using {command down}' in combined
+    assert 'perform action "AXPress" of button "Open"' in combined
+    assert "mpOpenFileNamed" not in combined
 
 
 def test_ui_capture_coverage_compares_expected_tracks() -> None:

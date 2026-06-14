@@ -684,8 +684,6 @@ def import_session_data_via_accessibility(
     quoted_process = escape_applescript_string(process_name)
     quoted_app = escape_applescript_string(pro_tools_app_name)
     quoted_template = escape_applescript_string(str(template))
-    quoted_template_dir = escape_applescript_string(str(template.parent))
-    quoted_template_name = escape_applescript_string(template.name)
     steps: list[str] = []
 
     def run_step(name: str, script: str, *, step_timeout: float | None = None) -> None:
@@ -753,7 +751,7 @@ on mpWait(pName, wName)
     error "Timed out waiting for: " & wName number 2001
 end mpWait
 
-on mpWaitOpen(pName)
+on mpWaitOpenButton(pName)
     repeat {poll_count} times
         tell application "System Events"
             try
@@ -767,40 +765,7 @@ on mpWaitOpen(pName)
         delay 0.2
     end repeat
     error "Timed out waiting for Open button" number 2009
-end mpWaitOpen
-
-on mpOpenVal(e, wantedText)
-    tell application "System Events"
-        try
-            if (value of e as text) is wantedText then
-                perform action "AXOpen" of e
-                return true
-            end if
-        end try
-        try
-            repeat with childElement in UI elements of e
-                if my mpOpenVal(childElement, wantedText) then return true
-            end repeat
-        end try
-    end tell
-    return false
-end mpOpenVal
-
-on mpOpenFileNamed(pName, wantedText)
-    repeat {poll_count} times
-        tell application "System Events"
-            try
-                tell process pName
-                    if not (my mpExists(pName, "GoToWindow")) then
-                        if my mpOpenVal(window "Open", wantedText) then return true
-                    end if
-                end tell
-            end try
-        end tell
-        delay 0.2
-    end repeat
-    error "Timed out opening file: " & wantedText number 2012
-end mpOpenFileNamed
+end mpWaitOpenButton
 
 on mpWaitGone(pName, wName)
     repeat {poll_count} times
@@ -831,54 +796,51 @@ return "opening_import_session_data_menu" & linefeed & "waiting_for_open_panel"
     )
 
     run_step(
-        "enter_template_path",
+        "enter_template_file_path",
         wait_window
         + f'''
 my mpWait(pName, "Open")
+set the clipboard to "{quoted_template}"
 tell application "System Events"
     tell process pName
         keystroke "g" using {{command down, shift down}}
         delay 0.4
-        keystroke "a" using {{command down}}
+        keystroke "v" using {{command down}}
         delay 0.1
-        keystroke "{quoted_template_dir}"
+        key code 36
     end tell
 end tell
 delay 0.5
-return "setting_template_path"
+return "setting_template_file_path"
 ''',
     )
 
     run_step(
-        "confirm_template_path",
+        "confirm_template_file_path",
         wait_window
         + '''
-tell application "System Events"
-    try
-        tell process pName
-            tell sheet 1 of window 1
-                perform action "AXPress" of button 1
-            end tell
-        end tell
-    end try
-    key code 53
-end tell
-delay 0.5
 my mpWait(pName, "Open")
 my mpWaitGone(pName, "GoToWindow")
-return "selected_template_directory"
+return "selected_template_file_path"
 ''',
     )
 
     run_step(
         "open_template_file",
         wait_window
-        + f'''
+        + '''
 my mpWait(pName, "Open")
-my mpOpenFileNamed(pName, "{quoted_template_name}")
+my mpWaitOpenButton(pName)
+tell application "System Events"
+    tell process pName
+        tell window "Open"
+            perform action "AXPress" of button "Open"
+        end tell
+    end tell
+end tell
 return "opening_template_file"
 ''',
-        step_timeout=timeout_seconds + 5.0,
+        step_timeout=20.0,
     )
 
     run_step(

@@ -877,7 +877,14 @@ struct AppPermissionState {
 
 @MainActor
 final class MixPrepRunner: ObservableObject {
-    @Published var preset: MixPreset = .pop
+    @Published var preset: MixPreset = .pop {
+        didSet {
+            if oldValue != preset {
+                importedTemplatePreset = nil
+                importedTemplateArtifactURL = nil
+            }
+        }
+    }
     @Published var audioDirectory = ""
     @Published var workDirectory = "testing/app_workflow"
     @Published var analysisMode = "fast"
@@ -908,6 +915,8 @@ final class MixPrepRunner: ObservableObject {
     private var promptedAccessibilityThisLaunch = false
     private let permissionGuideShownKey = "MixPrepPermissionGuideShown"
     private var currentTemplateIndex: [String: Any]?
+    private var importedTemplatePreset: MixPreset?
+    private var importedTemplateArtifactURL: URL?
 
     enum RunKind {
         case precheck
@@ -1078,10 +1087,18 @@ final class MixPrepRunner: ObservableObject {
         outputText = preset.importsBundledTemplate ? "正在导入内置模板轨道，然后生成 Plan...\n" : "正在读取当前工程、识别分轨并生成 Plan...\n"
 
         currentTask = Task {
-            let artifactDir = makeRunArtifactDirectory()
+            let reusableTemplateImport = reusableTemplateImportArtifact()
+            let artifactDir = reusableTemplateImport ?? makeRunArtifactDirectory()
             activeArtifactURL = artifactDir
             var combinedOutput = ""
-            if preset.importsBundledTemplate {
+            if preset.importsBundledTemplate && reusableTemplateImport != nil {
+                combinedOutput += """
+                template_import_exit_code: 0
+
+                已检测到本次运行中内置模板已经导入成功，重试 Plan 时跳过模板导入，避免重复导入轨道。
+
+                """
+            } else if preset.importsBundledTemplate {
                 showImportWarning = true
                 let templateImportOutput = artifactDir.appendingPathComponent("template_track_import.json")
                 let importResult = await runCommand(arguments: [
@@ -1106,6 +1123,8 @@ final class MixPrepRunner: ObservableObject {
                     refreshHealth()
                     return
                 }
+                importedTemplatePreset = preset
+                importedTemplateArtifactURL = artifactDir
             }
 
             let workDir = artifactDir.path
@@ -1290,6 +1309,25 @@ final class MixPrepRunner: ObservableObject {
         args.append(stripSilence ? "--strip-silence" : "--no-strip-silence")
         args.append(applyPan ? "--apply-pan" : "--skip-pan")
         return args
+    }
+
+    private func reusableTemplateImportArtifact() -> URL? {
+        guard preset.importsBundledTemplate else { return nil }
+        guard importedTemplatePreset == preset, let artifactURL = importedTemplateArtifactURL else { return nil }
+        let marker = artifactURL.appendingPathComponent("template_track_import.json")
+        guard templateImportSucceeded(at: marker) else { return nil }
+        return artifactURL
+    }
+
+    private func templateImportSucceeded(at url: URL) -> Bool {
+        guard
+            let data = try? Data(contentsOf: url),
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let status = object["status"] as? String
+        else {
+            return false
+        }
+        return status == "imported"
     }
 
     private func setProgress(active: Int?, values: [Double]) {
@@ -1568,17 +1606,21 @@ final class MixPrepRunner: ObservableObject {
         await Task.detached {
             let runtime = findMixPrepRuntime()
             let process = Process()
+            let quietEnvironment = ProcessInfo.processInfo.environment.merging([
+                "GRPC_VERBOSITY": "ERROR",
+                "GLOG_minloglevel": "2",
+            ]) { _, new in new }
             if let bundledCLI = runtime.bundledCLI {
                 process.executableURL = bundledCLI
                 process.arguments = cliArguments(fromPythonArguments: arguments)
                 process.currentDirectoryURL = runtime.root
-                process.environment = ProcessInfo.processInfo.environment
+                process.environment = quietEnvironment
             } else {
                 let python = runtime.root.appendingPathComponent(".venv/bin/python")
                 process.executableURL = python
                 process.arguments = arguments
                 process.currentDirectoryURL = runtime.root
-                process.environment = ProcessInfo.processInfo.environment.merging(["PYTHONPATH": runtime.root.appendingPathComponent("src").path]) { _, new in new }
+                process.environment = quietEnvironment.merging(["PYTHONPATH": runtime.root.appendingPathComponent("src").path]) { _, new in new }
             }
 
             let pipe = Pipe()

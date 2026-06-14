@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 from typing import Any, Mapping, Sequence
 
 import yaml
@@ -158,10 +159,23 @@ def _resolve_templates_dir(templates_dir: str | Path, config_dir: Path) -> Path:
     path = Path(templates_dir).expanduser()
     if path.is_absolute():
         return path
-    repo_relative = Path.cwd() / path
-    if repo_relative.exists() or config_dir == Path("."):
-        return repo_relative
-    return (config_dir / path).resolve()
+    config_relative = (config_dir / path).resolve()
+    if config_relative.exists():
+        return config_relative
+    runtime_relative = (_runtime_root() / path).resolve()
+    if runtime_relative.exists():
+        return runtime_relative
+    return config_relative
+
+
+def _runtime_root() -> Path:
+    """Return the app/runtime root used for bundled relative resources."""
+    if getattr(sys, "frozen", False):
+        executable = Path(sys.executable).resolve()
+        for candidate in (executable.parent, *executable.parents):
+            if (candidate / "templates").exists() or (candidate / "presets").exists():
+                return candidate
+    return Path.cwd()
 
 
 def _required_string(value: Mapping[str, Any], field: str, source: str, preset_key: str) -> str:
