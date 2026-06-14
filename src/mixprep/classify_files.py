@@ -745,6 +745,10 @@ def _filename_role_clue(path: Path) -> str | None:
     token_set = set(tokens)
     raw = path.stem.casefold()
     compact = re.sub(r"[^a-z0-9]+", "", raw)
+    if re.search(r"(?:^|[^a-z0-9])b(?:v|gv)s?\d*(?:[^a-z0-9]|$)", raw) or re.search(
+        r"(?:^|[^a-z0-9])b(?:v|gv)s?\d*[lr]?(?:[^a-z0-9]|$)", raw
+    ):
+        return "backing_vocal"
 
     for role, fragments in UNICODE_FILENAME_ROLE_ALIASES:
         if any(fragment in path.stem for fragment in fragments):

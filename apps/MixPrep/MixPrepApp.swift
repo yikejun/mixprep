@@ -497,7 +497,7 @@ struct PlanRowEditor: View {
                     .lineLimit(1)
             }
             .frame(width: 260, alignment: .leading)
-            menuField("目标轨", selection: $row.trackName, options: choices.trackNames, width: 170)
+            menuField("目标轨", selection: trackSelection, options: choices.trackNames, width: 170)
             menuField("文件夹", selection: $row.folderName, options: choices.folderNames, width: 150)
             menuField("路由", selection: $row.routeName, options: choices.routeNames, width: 170)
         }
@@ -506,24 +506,44 @@ struct PlanRowEditor: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
+    private var trackSelection: Binding<String> {
+        Binding(
+            get: { row.trackName },
+            set: { newValue in
+                row.trackName = newValue
+                if let defaults = choices.defaultsByTrackName[newValue] {
+                    if !defaults.folderName.isEmpty {
+                        row.folderName = defaults.folderName
+                    }
+                    if !defaults.routeName.isEmpty {
+                        row.routeName = defaults.routeName
+                    }
+                }
+            }
+        )
+    }
+
     private func menuField(_ title: String, selection: Binding<String>, options: [String], width: CGFloat) -> some View {
         Menu {
-            Button("不修改") {
-                selection.wrappedValue = ""
-            }
-            ForEach(options, id: \.self) { option in
+            ForEach(menuOptions(current: selection.wrappedValue, options: options), id: \.self) { option in
                 Button(option) {
                     selection.wrappedValue = option
                 }
             }
         } label: {
-            Text(selection.wrappedValue.isEmpty ? "不修改" : selection.wrappedValue)
+            Text(selection.wrappedValue.isEmpty ? "未设置" : selection.wrappedValue)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .help(selection.wrappedValue.isEmpty ? title : selection.wrappedValue)
+        .help(selection.wrappedValue.isEmpty ? "\(title)未设置" : selection.wrappedValue)
         .frame(width: width)
+    }
+
+    private func menuOptions(current: String, options: [String]) -> [String] {
+        let cleaned = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, !options.contains(cleaned) else { return options }
+        return [cleaned] + options
     }
 }
 
@@ -845,6 +865,12 @@ struct PlanChoices {
     var trackNames: [String] = []
     var folderNames: [String] = []
     var routeNames: [String] = []
+    var defaultsByTrackName: [String: PlanDefaults] = [:]
+}
+
+struct PlanDefaults {
+    var folderName: String = ""
+    var routeName: String = ""
 }
 
 struct OrderedStrings {
@@ -1207,7 +1233,9 @@ final class MixPrepRunner: ObservableObject {
 
             let result = await runCommand(arguments: args)
             setProgress(active: nil, values: result.exitCode == 0 ? [1, 1, 1, 1] : [1, 1, 1, 0.55])
-            progressDetailText = result.exitCode == 0 ? "导入完成。" : "导入失败或中断，请查看日志。"
+            progressDetailText = result.exitCode == 0
+                ? "导入完成。若发现 Plan 不正确，请先在 Pro Tools 撤销/回到保存点，再修改左侧 Plan 后重新确认导入。"
+                : "导入失败或中断，请查看日志。左侧 Plan 仍可修改后重试。"
             showImportWarning = false
             outputText = """
             exit_code: \(result.exitCode)
@@ -1376,6 +1404,7 @@ final class MixPrepRunner: ObservableObject {
         var tracks = OrderedStrings()
         var folders = OrderedStrings()
         var routes = OrderedStrings()
+        var defaultsByTrackName: [String: PlanDefaults] = [:]
 
         if
             let data = try? Data(contentsOf: indexURL),
@@ -1383,14 +1412,20 @@ final class MixPrepRunner: ObservableObject {
             let indexTracks = object["tracks"] as? [[String: Any]]
         {
             for track in indexTracks {
-                addString(track["name"], to: &tracks)
-                addString(track["parent_folder_name"], to: &folders)
-                addString(track["main_output"], to: &routes)
+                let name = (track["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let folder = (track["parent_folder_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let route = templateTrackOutputName(name) ?? ""
+                addString(name, to: &tracks)
+                addString(folder, to: &folders)
+                addString(route, to: &routes)
+                if !name.isEmpty {
+                    defaultsByTrackName[name] = PlanDefaults(folderName: folder, routeName: route)
+                }
                 let typeText = (track["type"] as? String ?? "").lowercased()
                 let roleText = (track["role"] as? String ?? "").lowercased()
                 if typeText.contains("folder") || roleText.contains("folder") {
-                    addString(track["name"], to: &folders)
-                    addString(track["name"], to: &routes)
+                    addString(name, to: &folders)
+                    addString(name, to: &routes)
                 }
             }
         }
@@ -1418,7 +1453,8 @@ final class MixPrepRunner: ObservableObject {
         return PlanChoices(
             trackNames: tracks.values,
             folderNames: folders.values,
-            routeNames: routes.values
+            routeNames: routes.values,
+            defaultsByTrackName: defaultsByTrackName
         )
     }
 
@@ -1449,7 +1485,50 @@ final class MixPrepRunner: ObservableObject {
         guard let tracks = currentTemplateIndex?["tracks"] as? [[String: Any]] else { return nil }
         for track in tracks where (track["name"] as? String) == trackName {
             let output = (track["main_output"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return output.isEmpty ? nil : output
+            if !output.isEmpty {
+                return output
+            }
+            return inferredTemplateOutputName(for: track, allTracks: tracks)
+        }
+        return nil
+    }
+
+    private func inferredTemplateOutputName(for track: [String: Any], allTracks: [[String: Any]]) -> String? {
+        let name = (track["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let parent = (track["parent_folder_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        if !parent.isEmpty {
+            if let nearbyBus = nearestBusTrackName(for: name, parent: parent, allTracks: allTracks) {
+                return nearbyBus
+            }
+            return parent
+        }
+        let shared = track["shares_output_signalpath_with"] as? [String] ?? []
+        if let receiver = shared.first(where: { templateFolderExists($0) }) {
+            return receiver
+        }
+        return nil
+    }
+
+    private func nearestBusTrackName(for trackName: String, parent: String, allTracks: [[String: Any]]) -> String? {
+        let prefix = trackName
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .first
+            .map(String.init)?
+            .trimmingCharacters(in: CharacterSet.decimalDigits)
+            .lowercased() ?? ""
+        guard prefix.count >= 2 else { return nil }
+        let sameParent = allTracks.filter { ($0["parent_folder_name"] as? String) == parent }
+        for candidate in sameParent {
+            let candidateName = (candidate["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let typeText = (candidate["type"] as? String ?? "").lowercased()
+            let normalized = candidateName.lowercased()
+            if candidateName != trackName,
+               (typeText.contains("aux") || normalized.contains("bus")),
+               normalized.contains(prefix),
+               normalized.contains("bus") {
+                return candidateName
+            }
         }
         return nil
     }

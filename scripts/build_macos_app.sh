@@ -56,6 +56,8 @@ if [[ "$BUNDLE_RUNTIME" == "1" ]]; then
   ln -sf "mixprep-cli.bundle/mixprep-cli" "$RUNTIME/bin/mixprep-cli"
   cp -R "$ROOT/presets" "$RUNTIME/presets"
   cp -R "$ROOT/templates" "$RUNTIME/templates"
+  mkdir -p "$RUNTIME/scripts"
+  cp "$ROOT/scripts/protools_ax_dump.swift" "$RUNTIME/scripts/protools_ax_dump.swift"
 
   PANNS_CHECKPOINT="${MIXPREP_PANNS_CHECKPOINT:-$HOME/panns_data/Cnn14_mAP=0.431.pth}"
   if [[ ! -f "$PANNS_CHECKPOINT" ]]; then

@@ -589,6 +589,15 @@ def test_classify_audio_file_treats_bvs_as_backing_vocal(tmp_path: Path) -> None
     assert result.target_track == "Backing Vocal"
 
 
+def test_classify_audio_file_treats_numbered_bv_sides_as_backing_vocal(tmp_path: Path) -> None:
+    for name in ("BV1_L.wav", "unknown_BV2_R.wav", "BGV3.wav"):
+        _write_wave(tmp_path / name, channels=1)
+
+    results = [classify_audio_file(tmp_path / name) for name in ("BV1_L.wav", "unknown_BV2_R.wav", "BGV3.wav")]
+
+    assert [result.detected_role for result in results] == ["backing_vocal", "backing_vocal", "backing_vocal"]
+
+
 def _write_wave(path: Path, *, channels: int, framerate: int = 48000, frames: int = 4800) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as handle:
