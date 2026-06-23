@@ -155,8 +155,8 @@ struct MixPrepView: View {
                 .controlSize(.large)
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
-                .disabled(runner.isRunning || runner.planRows.isEmpty)
-                .help(runner.planRows.isEmpty ? "先生成并确认 Plan" : "按当前 Plan 写入 Pro Tools")
+                .disabled(runner.isRunning || runner.planRows.isEmpty || runner.planHasBlockingIssues)
+                .help(runner.planRows.isEmpty ? "先生成并确认 Plan" : runner.planValidationSummary)
             }
 
             HStack(spacing: 10) {
@@ -247,9 +247,9 @@ struct MixPrepView: View {
                     if !runner.planRows.isEmpty {
                         Divider()
                         sectionTitle("当前 Plan")
-                        Text("导入前可在左侧关闭某些条目，或微调目标轨、文件夹、路由参考。")
+                        Text(runner.planValidationSummary)
                             .font(.caption)
-                            .foregroundStyle(Theme.muted)
+                            .foregroundStyle(runner.planHasBlockingIssues ? .red : Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             runner.clearPlan()
@@ -439,8 +439,17 @@ struct PlanReviewView: View {
     @Binding var rows: [PlanRow]
     let choices: PlanChoices
 
+    private var validation: PlanValidationResult {
+        validatePlanRows(rows, choices: choices)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            if !validation.issues.isEmpty {
+                PlanValidationBanner(result: validation)
+                    .padding(10)
+                    .padding(.bottom, -2)
+            }
             ScrollView(.horizontal) {
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
@@ -463,7 +472,11 @@ struct PlanReviewView: View {
                     ScrollView {
                         LazyVStack(spacing: 7) {
                             ForEach($rows) { $row in
-                                PlanRowEditor(row: $row, choices: choices)
+                                PlanRowEditor(
+                                    row: $row,
+                                    choices: choices,
+                                    issues: validation.issuesByRow[row.index] ?? []
+                                )
                             }
                         }
                         .padding(8)
@@ -481,29 +494,60 @@ struct PlanReviewView: View {
 struct PlanRowEditor: View {
     @Binding var row: PlanRow
     let choices: PlanChoices
+    let issues: [PlanValidationIssue]
 
     var body: some View {
-        HStack(spacing: 12) {
-            Toggle("", isOn: $row.include)
-                .labelsHidden()
-                .frame(width: 44, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.sourceName)
-                    .font(.caption.weight(.medium))
-                    .lineLimit(1)
-                Text(row.roleText)
-                    .font(.caption2)
-                    .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 12) {
+                Toggle("", isOn: $row.include)
+                    .labelsHidden()
+                    .frame(width: 44, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.sourceName)
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                    Text(row.roleText)
+                        .font(.caption2)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+                .frame(width: 260, alignment: .leading)
+                menuField("目标轨", selection: trackSelection, options: choices.trackNames, width: 170)
+                menuField("文件夹", selection: $row.folderName, options: choices.folderNames, width: 150)
+                menuField("路由", selection: $row.routeName, options: choices.routeNames, width: 170)
             }
-            .frame(width: 260, alignment: .leading)
-            menuField("目标轨", selection: trackSelection, options: choices.trackNames, width: 170)
-            menuField("文件夹", selection: $row.folderName, options: choices.folderNames, width: 150)
-            menuField("路由", selection: $row.routeName, options: choices.routeNames, width: 170)
+            if !issues.isEmpty {
+                Text(issues.map(\.message).joined(separator: "；"))
+                    .font(.caption2)
+                    .foregroundStyle(issues.contains { $0.severity == .error } ? .red : .orange)
+                    .lineLimit(2)
+            }
         }
         .padding(9)
-        .background(row.include ? Theme.rowSurface : Theme.rowMuted)
+        .background(rowBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(rowBorder, lineWidth: issues.isEmpty ? 0 : 1))
+    }
+
+    private var rowBackground: Color {
+        if !row.include { return Theme.rowMuted }
+        if issues.contains(where: { $0.severity == .error }) {
+            return Color.red.opacity(0.10)
+        }
+        if !issues.isEmpty {
+            return Color.orange.opacity(0.10)
+        }
+        return Theme.rowSurface
+    }
+
+    private var rowBorder: Color {
+        if issues.contains(where: { $0.severity == .error }) {
+            return Color.red.opacity(0.55)
+        }
+        if !issues.isEmpty {
+            return Color.orange.opacity(0.55)
+        }
+        return .clear
     }
 
     private var trackSelection: Binding<String> {
@@ -545,6 +589,174 @@ struct PlanRowEditor: View {
         guard !cleaned.isEmpty, !options.contains(cleaned) else { return options }
         return [cleaned] + options
     }
+}
+
+struct PlanValidationBanner: View {
+    let result: PlanValidationResult
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: result.hasBlockingIssues ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                .foregroundStyle(result.hasBlockingIssues ? .red : .orange)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.summaryText)
+                    .font(.caption.weight(.semibold))
+                Text(result.detailText)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(3)
+            }
+            Spacer()
+        }
+        .padding(10)
+        .background((result.hasBlockingIssues ? Color.red : Color.orange).opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+enum PlanIssueSeverity {
+    case warning
+    case error
+}
+
+struct PlanValidationIssue: Identifiable {
+    let id = UUID()
+    let rowIndex: Int?
+    let severity: PlanIssueSeverity
+    let message: String
+}
+
+struct PlanValidationResult {
+    var issues: [PlanValidationIssue] = []
+
+    var issuesByRow: [Int: [PlanValidationIssue]] {
+        Dictionary(grouping: issues.compactMap { issue -> PlanValidationIssue? in
+            issue.rowIndex == nil ? nil : issue
+        }, by: { $0.rowIndex ?? -1 })
+    }
+
+    var hasBlockingIssues: Bool {
+        issues.contains { $0.severity == .error }
+    }
+
+    var errorCount: Int {
+        issues.filter { $0.severity == .error }.count
+    }
+
+    var warningCount: Int {
+        issues.filter { $0.severity == .warning }.count
+    }
+
+    var summaryText: String {
+        if issues.isEmpty {
+            return "Plan 校验通过，可以确认导入。"
+        }
+        if hasBlockingIssues {
+            return "发现 \(errorCount) 个必须修正的问题，已暂时禁止导入。"
+        }
+        return "发现 \(warningCount) 个需要确认的风险，仍可导入。"
+    }
+
+    var detailText: String {
+        if issues.isEmpty {
+            return "导入前仍建议快速检查目标轨、文件夹和路由。"
+        }
+        return issues.prefix(3).map(\.message).joined(separator: "；")
+    }
+}
+
+func validatePlanRows(_ rows: [PlanRow], choices: PlanChoices) -> PlanValidationResult {
+    var issues: [PlanValidationIssue] = []
+    let includedRows = rows.filter(\.include)
+    let routeNames = Set(choices.routeNames.map(normalizePlanToken))
+    let folderNames = Set(choices.folderNames.map(normalizePlanToken))
+    let nonImportTrackNames = Set(choices.nonImportTrackNames.map(normalizePlanToken))
+
+    for row in includedRows {
+        let track = row.trackName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let folder = row.folderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let route = row.routeName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let role = normalizePlanToken(row.roleText)
+        let source = normalizePlanToken(row.sourceName)
+
+        if track.isEmpty {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "目标轨为空"))
+        } else if nonImportTrackNames.contains(normalizePlanToken(track)) {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "目标轨是文件夹或 Aux，不能直接导入音频"))
+        }
+        if route.isEmpty {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "路由为空"))
+        }
+        if folder.isEmpty {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "文件夹为空"))
+        } else if !folderNames.contains(normalizePlanToken(folder)) && choices.existingTrackNames.contains(track) {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "复用已有轨道但文件夹不是模板中的可选项"))
+        }
+        if !route.isEmpty && !routeNames.contains(normalizePlanToken(route)) {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "路由不在当前模板可选列表中"))
+        }
+        if row.planWarnings.contains("target_track_has_no_captured_output") {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "模板没有读到这条目标轨的实际输出"))
+        }
+        if row.planWarnings.contains("receiver_has_no_captured_output") || row.planWarnings.contains("no_receiver_candidate_found") {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "路由来自兜底推断，请重点确认"))
+        }
+        if role == "unknown" && (source.contains("bv") || source.contains("bgv")) {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "文件名像 BV/BGV，但识别结果仍是 unknown"))
+        }
+        if (role.contains("backing") || source.contains("bv") || source.contains("bgv"))
+            && (normalizePlanToken(folder).hasPrefix("lv") || normalizePlanToken(route).hasPrefix("lv")) {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "BV/BGV 不应进入 LV 路由或文件夹"))
+        }
+        if (source.contains("hh") || source.contains("hihat") || source.contains("hat"))
+            && (normalizePlanToken(track).contains("ftom") || normalizePlanToken(track) == "t3") {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "HH/HiHat 疑似被分配到 Tom"))
+        }
+        if (source.contains("ftom") || source.contains("floortom"))
+            && (normalizePlanToken(track).contains("hh") || normalizePlanToken(track).contains("hat")) {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "FTom 疑似被分配到 HH"))
+        }
+        if role.contains("percussion") && normalizePlanToken(route).contains("orch") {
+            issues.append(.init(rowIndex: row.index, severity: .warning, message: "Percussion 进入 Orch，请确认是否应进 Perc"))
+        }
+    }
+
+    let existingTrackRows = Dictionary(grouping: includedRows) { row in
+        let trackName = row.trackName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return choices.existingTrackNames.contains(trackName) ? trackName : ""
+    }
+    for (trackName, duplicates) in existingTrackRows where !trackName.isEmpty && duplicates.count > 1 {
+        for row in duplicates {
+            issues.append(.init(rowIndex: row.index, severity: .error, message: "已有目标轨“\(trackName)”被多条音频占用"))
+        }
+    }
+
+    let defaultRouteRows = includedRows.filter { row in
+        let route = normalizePlanToken(row.routeName)
+        let folder = normalizePlanToken(row.folderName)
+        return route == "other" || folder == "other" || route == "ins" || route == "bed"
+    }
+    if includedRows.count >= 8 {
+        let ratio = Double(defaultRouteRows.count) / Double(includedRows.count)
+        if ratio >= 0.45 {
+            issues.append(
+                .init(
+                    rowIndex: nil,
+                    severity: .warning,
+                    message: "默认/兜底路由比例较高：\(defaultRouteRows.count)/\(includedRows.count)，建议先筛查"
+                )
+            )
+        }
+    }
+
+    return PlanValidationResult(issues: issues)
+}
+
+private func normalizePlanToken(_ value: String) -> String {
+    value
+        .lowercased()
+        .components(separatedBy: CharacterSet.alphanumerics.inverted)
+        .joined()
 }
 
 struct WarningBanner: View {
@@ -852,6 +1064,7 @@ struct PlanRow: Identifiable {
     var include: Bool
     let sourceName: String
     let roleText: String
+    let planWarnings: [String]
     var trackName: String
     var folderName: String
     var routeName: String
@@ -865,6 +1078,8 @@ struct PlanChoices {
     var trackNames: [String] = []
     var folderNames: [String] = []
     var routeNames: [String] = []
+    var existingTrackNames = Set<String>()
+    var nonImportTrackNames = Set<String>()
     var defaultsByTrackName: [String: PlanDefaults] = [:]
 }
 
@@ -980,6 +1195,15 @@ final class MixPrepRunner: ObservableObject {
     var defaultRouteText: String {
         guard let summary = report?.summary else { return "-" }
         return "\(summary.defaultRouteCount ?? 0)"
+    }
+    var planValidation: PlanValidationResult {
+        validatePlanRows(planRows, choices: planChoices)
+    }
+    var planHasBlockingIssues: Bool {
+        planValidation.hasBlockingIssues
+    }
+    var planValidationSummary: String {
+        planValidation.summaryText
     }
     var sessionFormatText: String {
         guard let format = report?.sessionFormat else { return "-" }
@@ -1202,6 +1426,16 @@ final class MixPrepRunner: ObservableObject {
             outputText = "请先生成 Plan。"
             return
         }
+        let validation = planValidation
+        if validation.hasBlockingIssues {
+            progressDetailText = validation.summaryText
+            outputText = """
+            Plan 校验未通过，已停止导入。
+
+            \(validation.issues.filter { $0.severity == .error }.map(\.message).joined(separator: "\n"))
+            """
+            return
+        }
         guard let reviewedURL = writeReviewedPlan(from: originalPlanURL) else {
             outputText = "无法写入确认后的 Plan。"
             return
@@ -1298,6 +1532,7 @@ final class MixPrepRunner: ObservableObject {
                         "include": row.include,
                         "source_name": row.sourceName,
                         "role": row.roleText,
+                        "warnings": row.planWarnings,
                         "track": row.trackName,
                         "folder": row.folderName,
                         "route": row.routeName,
@@ -1389,6 +1624,7 @@ final class MixPrepRunner: ObservableObject {
                 include: action != "skip",
                 sourceName: sourceName.isEmpty ? "未命名音频" : sourceName,
                 roleText: role,
+                planWarnings: item["warnings"] as? [String] ?? [],
                 trackName: track,
                 folderName: folder,
                 routeName: route,
@@ -1404,6 +1640,8 @@ final class MixPrepRunner: ObservableObject {
         var tracks = OrderedStrings()
         var folders = OrderedStrings()
         var routes = OrderedStrings()
+        var existingTrackNames = Set<String>()
+        var nonImportTrackNames = Set<String>()
         var defaultsByTrackName: [String: PlanDefaults] = [:]
 
         if
@@ -1415,14 +1653,20 @@ final class MixPrepRunner: ObservableObject {
                 let name = (track["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let folder = (track["parent_folder_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let route = templateTrackOutputName(name) ?? ""
-                addString(name, to: &tracks)
-                addString(folder, to: &folders)
-                addString(route, to: &routes)
-                if !name.isEmpty {
-                    defaultsByTrackName[name] = PlanDefaults(folderName: folder, routeName: route)
-                }
                 let typeText = (track["type"] as? String ?? "").lowercased()
                 let roleText = (track["role"] as? String ?? "").lowercased()
+                let isImportTarget = typeText.contains("audio") || typeText.contains("instrument")
+                if isImportTarget {
+                    addString(name, to: &tracks)
+                } else if !name.isEmpty {
+                    nonImportTrackNames.insert(name)
+                }
+                addString(folder, to: &folders)
+                addString(route, to: &routes)
+                if !name.isEmpty && isImportTarget {
+                    existingTrackNames.insert(name)
+                    defaultsByTrackName[name] = PlanDefaults(folderName: folder, routeName: route)
+                }
                 if typeText.contains("folder") || roleText.contains("folder") {
                     addString(name, to: &folders)
                     addString(name, to: &routes)
@@ -1454,6 +1698,8 @@ final class MixPrepRunner: ObservableObject {
             trackNames: tracks.values,
             folderNames: folders.values,
             routeNames: routes.values,
+            existingTrackNames: existingTrackNames,
+            nonImportTrackNames: nonImportTrackNames,
             defaultsByTrackName: defaultsByTrackName
         )
     }
@@ -1555,7 +1801,7 @@ final class MixPrepRunner: ObservableObject {
             let folderName = row.folderName.trimmingCharacters(in: .whitespacesAndNewlines)
             let routeName = row.routeName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trackName.isEmpty {
-                if templateTrackExists(trackName) {
+                if templateImportTrackExists(trackName) {
                     imports[index]["action"] = "use_existing_track"
                     imports[index]["target_track_name"] = trackName
                     imports[index].removeValue(forKey: "create_track_name")
@@ -1570,7 +1816,7 @@ final class MixPrepRunner: ObservableObject {
                 imports[index]["parent_folder_name"] = folderName
                 if templateFolderExists(folderName) {
                     imports[index]["target_folder_action"] = "use_existing_folder"
-                } else if imports[index]["target_folder_action"] == nil {
+                } else {
                     imports[index]["target_folder_action"] = "create_basic_folder"
                 }
             }
@@ -1602,6 +1848,12 @@ final class MixPrepRunner: ObservableObject {
 
     private func templateTrackExists(_ trackName: String) -> Bool {
         templateTrack(trackName) != nil
+    }
+
+    private func templateImportTrackExists(_ trackName: String) -> Bool {
+        guard let track = templateTrack(trackName) else { return false }
+        let typeText = (track["type"] as? String ?? "").lowercased()
+        return typeText.contains("audio") || typeText.contains("instrument")
     }
 
     private func templateFolderExists(_ folderName: String) -> Bool {
